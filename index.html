@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>もちもち！おもちのばし</title>
+    <style>
+        :root {
+            --bg-color: #fff9ed;
+            --omochi-color: #ffffff;
+        }
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Hiragino Kaku Gothic ProN', sans-serif;
+            background-color: var(--bg-color);
+            display: flex; flex-direction: column; align-items: center;
+            overflow-x: hidden; touch-action: none;
+        }
+        #game-container {
+            position: relative;
+            width: 350px; height: 500px;
+            background: #ffeaa7;
+            border: 8px solid #d35400;
+            border-radius: 20px;
+            margin-top: 10px;
+            overflow: hidden;
+            cursor: none; /* マウスを隠して没入感アップ */
+        }
+        #score {
+            position: absolute; top: 10px; left: 10px;
+            font-size: 20px; font-weight: bold; color: #d35400; z-index: 10;
+        }
+        #omochi {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px; height: 50px;
+            background: var(--omochi-color);
+            border-radius: 30px 30px 10px 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: height 0.1s ease-out;
+            pointer-events: none;
+        }
+        .obstacle {
+            position: absolute;
+            height: 20px;
+            background: #e67e22;
+            border-radius: 10px;
+        }
+        #msg {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center; background: white;
+            padding: 20px; border-radius: 15px; z-index: 20;
+            width: 80%; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        button {
+            padding: 10px 20px; font-size: 18px;
+            background: #ff6b6b; color: white; border: none;
+            border-radius: 5px; cursor: pointer;
+        }
+        .ad-container { margin: 10px 0; }
+        .privacy-policy { max-width: 350px; font-size: 10px; color: #888; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <h1>もちもち！おもちのばし</h1>
+
+    <div class="ad-container">
+        <a href="https://px.a8.net/svt/ejp?a8mat=45FY5Z+44UE0I+25KS+6EU6P" rel="nofollow">
+        <img border="0" width="300" height="250" alt="" src="https://www29.a8.net/svt/bgt?aid=251006903250&wid=001&eno=01&mid=s00000010054001077000&mc=1"></a>
+    </div>
+
+    <div id="game-container">
+        <div id="score">高さ: 0px</div>
+        <div id="omochi"></div>
+        <div id="msg">
+            <h2>おもちを操作せよ！</h2>
+            <p>【左右】に動いて避ける！<br>【クリック】で伸ばす！</p>
+            <button onclick="startGame()">スタート</button>
+        </div>
+    </div>
+
+    <div class="privacy-policy">
+        プライバシーポリシー：当サイトはA8.netの広告を利用しています。Cookieを使用して広告を表示することがありますが、個人を特定する情報は取得しません。
+    </div>
+
+    <script>
+        const omochi = document.getElementById('omochi');
+        const container = document.getElementById('game-container');
+        const scoreDisplay = document.getElementById('score');
+        const msg = document.getElementById('msg');
+        
+        let omochiX = 175;
+        let omochiHeight = 50;
+        let gameActive = false;
+        let obstacles = [];
+        let score = 0;
+
+        // 左右の移動
+        container.addEventListener('mousemove', (e) => {
+            if(!gameActive) return;
+            const rect = container.getBoundingClientRect();
+            omochiX = e.clientX - rect.left;
+            updateOmochiPos();
+        });
+
+        container.addEventListener('touchmove', (e) => {
+            if(!gameActive) return;
+            const rect = container.getBoundingClientRect();
+            omochiX = e.touches[0].clientX - rect.left;
+            updateOmochiPos();
+            e.preventDefault();
+        }, {passive: false});
+
+        // クリックで伸ばす
+        container.addEventListener('mousedown', () => {
+            if(gameActive) {
+                omochiHeight += 10;
+                score += 10;
+                scoreDisplay.innerText = `高さ: ${score}px`;
+                omochi.style.height = omochiHeight + 'px';
+            }
+        });
+
+        function updateOmochiPos() {
+            // 画面外に出ないように制限
+            if(omochiX < 30) omochiX = 30;
+            if(omochiX > 320) omochiX = 320;
+            omochi.style.left = omochiX + 'px';
+        }
+
+        function startGame() {
+            omochiHeight = 50;
+            score = 0;
+            gameActive = true;
+            msg.style.display = 'none';
+            obstacles.forEach(ob => ob.remove());
+            obstacles = [];
+            omochi.style.height = omochiHeight + 'px';
+            requestAnimationFrame(gameLoop);
+        }
+
+        function createObstacle() {
+            if(Math.random() < 0.03) {
+                const ob = document.createElement('div');
+                ob.className = 'obstacle';
+                const width = 100 + Math.random() * 80;
+                ob.style.width = width + 'px';
+                ob.style.top = '-20px';
+                // 左右どちらかに寄せる
+                if(Math.random() > 0.5) {
+                    ob.style.left = '0px';
+                } else {
+                    ob.style.right = '0px';
+                }
+                container.appendChild(ob);
+                obstacles.push(ob);
+            }
+        }
+
+        function gameLoop() {
+            if(!gameActive) return;
+
+            createObstacle();
+
+            for(let i = obstacles.length - 1; i >= 0; i--) {
+                const ob = obstacles[i];
+                let top = parseFloat(ob.style.top);
+                top += 4 + (score / 1000); // スコアに応じて加速
+                ob.style.top = top + 'px';
+
+                const obRect = ob.getBoundingClientRect();
+                const omochiRect = omochi.getBoundingClientRect();
+
+                // 判定を少し甘くして遊びやすく
+                if (
+                    obRect.bottom > omochiRect.top + 5 &&
+                    obRect.top < omochiRect.bottom - 5 &&
+                    obRect.left < omochiRect.right - 10 &&
+                    obRect.right > omochiRect.left + 10
+                ) {
+                    gameOver();
+                }
+
+                if(top > 550) {
+                    ob.remove();
+                    obstacles.splice(i, 1);
+                }
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameOver() {
+            gameActive = false;
+            msg.style.display = 'block';
+            msg.innerHTML = `<h2>終了！</h2><p>のびた長さ: ${score}px</p><button onclick="startGame()">もう一回！</button>`;
+        }
+    </script>
+</body>
+</html>
